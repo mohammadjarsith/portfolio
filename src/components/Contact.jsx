@@ -18,33 +18,41 @@ const Contact = () => {
     const handleSubmit = (e) => {
         e.preventDefault();
         setLoading(true);
+        console.log('Form Data Submitted:', formData);
 
-        // emailjs.send(serviceID, templateID, templateParams, publicKey)
+        // Validate if contact is an email
+        const isEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+        const templateParams = {
+            name: formData.name,
+            from_name: formData.name, // Standard fallback
+            title: formData.message,
+            message: formData.message,  // Standard fallback
+            your_name: 'Mohammad Jarsith',
+            to_name: 'Mohammad Jarsith', // Standard fallback
+
+            // Multiple variations to catch whatever variable the template expects
+            to_email: 'jarsithjarsith4@gmail.com',
+            email: 'jarsithjarsith4@gmail.com',
+            recipient: 'jarsithjarsith4@gmail.com',
+            user_email: 'jarsithjarsith4@gmail.com',
+
+            // Ensure reply_to is never empty. If phone provided, reply to self (owner).
+            reply_to: isEmail(formData.contact) ? formData.contact : 'jarsithjarsith4@gmail.com',
+
+            contact_info: formData.contact // Send contact info explicitly
+        };
+
+        // If contact is not an email (e.g. phone), append it to the message so it's not lost
+        if (!isEmail(formData.contact)) {
+            templateParams.message += `\n\nContact Info: ${formData.contact}`;
+            templateParams.title += `\n\nContact Info: ${formData.contact}`;
+        }
+
         emailjs.send(
             'service_3ydh4pj',
             'template_6u1lby2',
-            {
-                from_name: formData.name,
-                to_name: "Mohammad Jarsith",
-
-                // Mapping 'contact' to various common email variable names
-                from_email: formData.contact,
-                email: formData.contact,
-                user_email: formData.contact,
-                reply_to: formData.contact,
-
-                // Mapping destination to various common variable names
-                to_email: 'mohammadjarsith@gmail.com',
-                to: 'mohammadjarsith@gmail.com',
-                recipient: 'mohammadjarsith@gmail.com',
-                recipient_email: 'mohammadjarsith@gmail.com',
-
-                message: formData.message,
-
-                // Raw form data
-                name: formData.name,
-                contact: formData.contact
-            },
+            templateParams,
             'mkmzqjYgMbTqYSe_6'
         )
             .then(() => {
@@ -57,8 +65,8 @@ const Contact = () => {
                 });
             }, (error) => {
                 setLoading(false);
-                console.error(error);
-                alert(`Something went wrong: ${error.text || JSON.stringify(error)}`);
+                console.error('EmailJS Error:', error);
+                alert(`Something went wrong: ${error.text || error.message || JSON.stringify(error)}`);
             });
     };
 
