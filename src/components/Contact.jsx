@@ -31,22 +31,26 @@ const Contact = () => {
             your_name: 'Mohammad Jarsith',
             to_name: 'Mohammad Jarsith', // Standard fallback
 
-            // Multiple variations to catch whatever variable the template expects
-            to_email: 'jarsithjarsith4@gmail.com',
-            email: 'jarsithjarsith4@gmail.com',
-            recipient: 'jarsithjarsith4@gmail.com',
-            user_email: 'jarsithjarsith4@gmail.com',
+            // Send the email to the OWNER so you get the message!
+            to_email: 'mohammadjarsith@gmail.com',
+            email: 'mohammadjarsith@gmail.com',
+            recipient: 'mohammadjarsith@gmail.com',
+            user_email: 'mohammadjarsith@gmail.com',
 
-            // Ensure reply_to is never empty. If phone provided, reply to self (owner).
-            reply_to: isEmail(formData.contact) ? formData.contact : 'jarsithjarsith4@gmail.com',
+            // If you click "Reply", it should go to the VISITOR (if they gave an email)
+            reply_to: isEmail(formData.contact) ? formData.contact : 'mohammadjarsith@gmail.com',
 
             contact_info: formData.contact // Send contact info explicitly
         };
 
-        // If contact is not an email (e.g. phone), append it to the message so it's not lost
+        // If contact is not an email (e.g. phone), append info and tag as PHONE LEAD
         if (!isEmail(formData.contact)) {
-            templateParams.message += `\n\nContact Info: ${formData.contact}`;
-            templateParams.title += `\n\nContact Info: ${formData.contact}`;
+            templateParams.to_name = "Owner (Phone Lead)";
+            templateParams.message += `\n\n[PHONE LEAD Contact Info: ${formData.contact}]`;
+            templateParams.title += ` [PHONE LEAD]`;
+        } else {
+            // Even if sending to user, ensure we log the contact info in the body just in case
+            templateParams.message += `\n\n(Contact Info you provided: ${formData.contact})`;
         }
 
         emailjs.send(
@@ -56,6 +60,25 @@ const Contact = () => {
             'mkmzqjYgMbTqYSe_6'
         )
             .then(() => {
+                // SUCCESS: Main email sent to OWNER.
+
+                // 2. Check if we should send an AUTO-REPLY to the VISITOR
+                if (isEmail(formData.contact)) {
+                    const autoReplyParams = {
+                        to_name: formData.name,
+                        user_email: formData.contact, // Needed for {{user_email}} in the To field
+                        message: "Thanks for reaching out through my portfolio!\nI’ve received your message"
+                    };
+
+                    // Send Auto-Reply (Fire and forget - don't block the success alert)
+                    emailjs.send(
+                        'service_3ydh4pj',
+                        'template_autoreply', // <--- REPLACE THIS WITH YOUR NEW TEMPLATE ID (e.g. template_xyz123)
+                        autoReplyParams,
+                        'mkmzqjYgMbTqYSe_6'
+                    ).catch(err => console.error('Auto-reply failed:', err));
+                }
+
                 setLoading(false);
                 alert('Thank you. I will get back to you as soon as possible.');
                 setFormData({
